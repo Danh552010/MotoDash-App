@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MotoDash</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,600;1,700;1,800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0c0e;--ink:#f2f4f5;--muted:#8d979f;--line:#2a3036;--red:#e10600;--amber:#ffb02e;--green:#2ee66b;--off:#23272b;--on-red:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{background:var(--bg);scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0 auto;max-width:900px;padding:12px;background:var(--bg);color:var(--ink);font-family:"Barlow Condensed","Arial Narrow",Impact,sans-serif;font-size:19px}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.logo{font-style:italic;font-weight:800;font-size:26px;letter-spacing:.5px}
+.st{color:var(--muted);font-size:17px;text-align:right}
+.st.ok{color:var(--green);font-weight:600}
+.bar{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;margin:10px 0 12px}
+.bar i{height:24px;background:var(--off);border-radius:2px;transform:skewX(-14deg)}
+.bar i.g.on{background:var(--green)}.bar i.a.on{background:var(--amber)}.bar i.r.on{background:var(--red)}
+.bar.flash{animation:fl .25s steps(1) infinite}
+@keyframes fl{50%{opacity:.2}}
+@media (prefers-reduced-motion:reduce){.bar.flash{animation:none}}
+.panel{background:repeating-linear-gradient(45deg,#15181b 0 4px,#101316 4px 8px);border:1px solid var(--line);border-radius:6px;padding:12px 14px}
+.speed{border-left:5px solid var(--red);text-align:center}
+.spd{font-style:italic;font-weight:800;line-height:.95;font-variant-numeric:tabular-nums;font-size:clamp(100px,min(42vw,30vh),240px)}
+.unit{color:var(--muted);font-size:18px}
+.lbl{color:var(--muted);font-size:17px}
+.val{font-style:italic;font-weight:700;font-size:46px;line-height:1.05;font-variant-numeric:tabular-nums}
+.val.warn{color:var(--red)}
+.main{display:grid;gap:10px}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.wide{grid-column:1/-1}
+@media (orientation:landscape){.main{grid-template-columns:1.2fr 1fr}}
+button{font:inherit;font-weight:600;font-size:21px;min-height:52px;padding:8px 12px;border-radius:4px;border:1px solid var(--line);background:#181c20;color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.seg button.on{background:var(--red);border-color:var(--red);color:var(--on-red)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.actions .pri{grid-column:1/-1;background:var(--amber);border-color:var(--amber);color:#1a1200;font-weight:700}
+.note{color:var(--muted);font-size:16px;line-height:1.35;margin:8px 0 0}
+.bad{color:var(--red)}
+
+.nodata{color:var(--muted)!important;font-weight:500!important}
+.cfg{margin-top:10px}.cfg[hidden]{display:none}
+.cfg label{display:block;margin-top:10px;color:var(--muted);font-size:17px}
+.cfg input,.cfg select{font:inherit;width:100%;box-sizing:border-box;min-height:44px;background:#181c20;color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 8px;margin-top:4px}
+.cfg .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<header class="top"><div class="logo" id="logo">MotoDash</div><div id="st" class="st">Chưa kết nối</div></header>
+<div id="bar" class="bar" aria-hidden="true"></div>
+<main class="main">
+  <section class="panel speed"><div class="spd nodata" id="spd">- -</div><div class="unit">km/h</div></section>
+  <div class="side">
+    <section class="panel"><div class="lbl">Tua máy</div><div class="val nodata" id="rpm">- -</div><div class="unit">vòng/phút</div></section>
+    <section class="panel"><div class="lbl">Nhiệt độ</div><div class="val nodata" id="tmp">- -</div><div class="unit">°C</div></section>
+    <section class="panel wide">
+      <div class="lbl">Nguồn đo tốc độ</div>
+      <div class="seg"><button id="bH">Cảm biến</button><button id="bG">GPS</button></div>
+      <p class="note">GPS điện thoại: <b id="gps" class="nodata">- -</b> km/h</p>
+    </section>
+  </div>
+</main>
+<div class="actions">
+  <button id="conn" class="pri">Kết nối ESP32</button>
+  <button id="keep">Giữ màn hình sáng: Bật</button>
+  <button id="cfgb">Tùy chỉnh</button>
+</div>
+<section id="cfg" class="panel cfg" hidden>
+  <label>Tên hiển thị<input id="cName" maxlength="20"></label>
+  <label>Hiệu ứng khởi động
+    <select id="cFx">
+      <option value="needle">Quét đèn và kim</option>
+      <option value="sweep">Quét đèn</option>
+      <option value="flash">Nháy đèn</option>
+      <option value="off">Tắt</option>
+    </select>
+  </label>
+  <label>Thời lượng hiệu ứng: <span id="cDurV"></span><input id="cDur" type="range" min="1" max="5" step="0.5"></label>
+  <label>Vòng tua tối đa<input id="cMax" type="number" inputmode="numeric"></label>
+  <label>Vòng tua báo đỏ (đèn nháy)<input id="cRed" type="number" inputmode="numeric"></label>
+  <label>Nhiệt độ cảnh báo (°C)<input id="cTw" type="number" inputmode="numeric"></label>
+  <div class="acts"><button id="cTest">Thử hiệu ứng</button><button id="cClose">Đóng</button></div>
+</section>
+<p class="note">Chạy nền bằng dịch vụ của app: tắt màn hình vẫn giữ kết nối và GPS. Chỉ đổi nguồn đo khi đã dừng xe.</p>
+<script>
+const $=id=>document.getElementById(id),N=12,A=window.Android;
+const DEF={name:'MotoDash',fx:'needle',dur:2.5,max:10000,red:8500,tw:120,keep:true};
+let cfg=Object.assign({},DEF),anim=false,connected=false;
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('md')||'{}'));}catch(e){}
+const save=()=>{try{localStorage.setItem('md',JSON.stringify(cfg));}catch(e){}};
+const bar=$('bar');
+for(let i=0;i<N;i++){const s=document.createElement('i');s.className=i<6?'g':i<9?'a':'r';bar.appendChild(s);}
+function setRpm(r){const n=(isNaN(r)||r<0)?0:Math.min(N,Math.round(r/cfg.max*N));[...bar.children].forEach((s,i)=>s.classList.toggle('on',i<n));bar.classList.toggle('flash',r>=cfg.red);}
+function put(id,v,d){const e=$(id),n=parseFloat(v),bad=isNaN(n)||n<0;e.textContent=bad?'- -':n.toFixed(d);e.classList.toggle('nodata',bad);}
+function showMode(m){$('bH').classList.toggle('on',m===0);$('bG').classList.toggle('on',m===1);}
+function setStatus(t,ok){const s=$('st');s.textContent=t;s.className='st'+(ok?' ok':'');const idle=/^(Chưa|Đã ngắt|Mở bằng)/.test(t);connected=!idle;$('conn').textContent=idle?'Kết nối ESP32':'Ngắt kết nối';}
+function resetVals(){put('spd',-1,0);put('rpm',-1,0);put('tmp',-1,1);setRpm(0);}
+window.onNative=o=>{
+  if(o.t==='status')setStatus(o.v,o.ok);
+  else if(o.t==='gps')put('gps',o.v,1);
+  else if(o.t==='data'&&!anim){
+    const p=o.v.split(',');
+    put('spd',p[0],0);put('rpm',p[1],0);put('tmp',p[2],1);
+    $('tmp').classList.toggle('warn',parseFloat(p[2])>=cfg.tw);
+    setRpm(parseFloat(p[1]));
+    if(p[3]!==undefined)showMode(parseInt(p[3])===1?1:0);
+  }
+};
+function startup(){
+  if(anim||cfg.fx==='off')return;
+  anim=true;const d=cfg.dur*1000,t0=performance.now(),lights=[...bar.children];
+  (function f(t){
+    const p=Math.min(1,(t-t0)/d),k=p<.5?p*2:(1-p)*2;
+    if(cfg.fx==='flash'){const on=Math.floor(p*6)%2===0;lights.forEach(s=>s.classList.toggle('on',on));}
+    else setRpm(k*cfg.max);
+    if(cfg.fx==='needle'){put('spd',k*120,0);put('rpm',k*cfg.max,0);}
+    if(p<1)requestAnimationFrame(f);else{anim=false;resetVals();}
+  })(t0);
+}
+const F={cName:'name',cFx:'fx',cDur:'dur',cMax:'max',cRed:'red',cTw:'tw'};
+function fill(){
+  for(const k in F)$(k).value=cfg[F[k]];
+  $('cDurV').textContent=cfg.dur+' giây';
+  $('logo').textContent=cfg.name||DEF.name;
+  $('keep').textContent='Giữ màn hình sáng: '+(cfg.keep?'Bật':'Tắt');
+}
+for(const k in F)$(k).oninput=()=>{
+  const v=$(k).value,f=F[k];
+  cfg[f]=(f==='name'||f==='fx')?v:(parseFloat(v)||DEF[f]);save();
+  $('logo').textContent=cfg.name||DEF.name;$('cDurV').textContent=cfg.dur+' giây';
+};
+$('conn').onclick=()=>{if(!A){setStatus('Mở bằng app MotoDash',false);return;}connected?A.disconnect():A.connect();};
+$('bH').onclick=()=>{if(A)A.setMode(0);showMode(0);};
+$('bG').onclick=()=>{if(A)A.setMode(1);showMode(1);};
+$('keep').onclick=()=>{cfg.keep=!cfg.keep;save();if(A)A.keepAwake(cfg.keep);fill();};
+$('cfgb').onclick=()=>{$('cfg').hidden=!$('cfg').hidden;};
+$('cClose').onclick=()=>{$('cfg').hidden=true;};
+$('cTest').onclick=startup;
+fill();
+if(A){A.keepAwake(cfg.keep);const s=A.status();setStatus(s,s==='Đã kết nối');}else setStatus('Mở bằng app MotoDash',false);
+startup();
+</script>
+</body>
+</html>
